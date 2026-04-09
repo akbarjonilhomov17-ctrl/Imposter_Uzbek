@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="uz">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Imposter Game Online | Real-time Multiplayer</title>
+    <style>
+      :root {
+        --bg: #0f172a;
+        --panel: #1e293b;
+        --primary: #3b82f6;
+        --danger: #ef4444;
+        --success: #22c55e;
+        --text: #f8fafc;
+      }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Segoe UI", sans-serif;
+        margin: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+      }
+      .hidden {
+        display: none !important;
+      }
+      .window {
+        background: var(--panel);
+        padding: 30px;
+        border-radius: 20px;
+        width: 420px;
+        text-align: center;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      }
+      input,
+      button {
+        width: 100%;
+        padding: 12px;
+        margin: 10px 0;
+        border-radius: 8px;
+        border: none;
+        outline: none;
+      }
+      input {
+        background: #020617;
+        color: white;
+        border: 1px solid #334155;
+      }
+      button {
+        cursor: pointer;
+        font-weight: bold;
+        transition: 0.3s;
+      }
+      .btn-blue {
+        background: var(--primary);
+        color: white;
+      }
+      .btn-red {
+        background: var(--danger);
+        color: white;
+      }
+
+      #game-screen {
+        width: 100vw;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+      .header {
+        height: 60px;
+        background: var(--panel);
+        display: flex;
+        justify-content: space-around;
+        align-items: center;
+        border-bottom: 2px solid #334155;
+      }
+      .main {
+        display: flex;
+        flex: 1;
+        overflow: hidden;
+      }
+      .chat {
+        flex: 1;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+      }
+      #msg-box {
+        flex: 1;
+        background: rgba(0, 0, 0, 0.3);
+        border-radius: 12px;
+        padding: 15px;
+        overflow-y: auto;
+        margin-bottom: 15px;
+        border: 1px solid #334155;
+      }
+      .sidebar {
+        width: 280px;
+        background: var(--panel);
+        border-left: 2px solid #334155;
+        padding: 20px;
+      }
+      .p-tag {
+        padding: 10px;
+        background: #0f172a;
+        margin-bottom: 8px;
+        border-radius: 8px;
+        border-left: 4px solid transparent;
+      }
+      .p-tag.active {
+        border-left-color: var(--primary);
+        background: #1e3a8a;
+      }
+      .overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.9);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        z-index: 1000;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="win-login" class="window">
+      <h2>IMPOSTER ONLINE</h2>
+      <input type="text" id="user-name" placeholder="Ismingiz..." />
+      <button class="btn-blue" onclick="login()">KIRISH</button>
+    </div>
+
+    <div id="win-lobby" class="window hidden">
+      <h3 id="hi-txt">Xush kelibsiz!</h3>
+      <input
+        type="text"
+        id="join-code"
+        placeholder="Server kodi (Masalan: 4567)"
+      />
+      <button class="btn-blue" onclick="joinRoom()">SERVERGA ULANISH</button>
+      <p>yoki</p>
+      <button
+        style="background: #475569; color: white"
+        onclick="showScreen('win-create')"
+      >
+        YANGI SERVER OCHISH
+      </button>
+    </div>
+
+    <div id="win-create" class="window hidden">
+      <h3>Server Sozlamalari</h3>
+      <label>O'yinchilar (5-10):</label>
+      <input type="number" id="srv-max" min="5" max="10" value="5" />
+      <button class="btn-blue" onclick="createRoom()">
+        YARATISH VA KOD OLISH
+      </button>
+      <button
+        style="background: none; color: gray"
+        onclick="showScreen('win-lobby')"
+      >
+        BEKOR QILISH
+      </button>
+    </div>
+
+    <div id="game-screen" class="hidden">
+      <div class="header">
+        <div>
+          SERVER: <b id="ui-code" style="color: var(--primary)">0000</b>
+        </div>
+        <div id="ui-role">ROL: ...</div>
+        <div id="ui-info">BILGI: ...</div>
+        <div id="ui-timer" style="color: #fbbf24; font-weight: bold">00:30</div>
+      </div>
+      <div class="main">
+        <div class="chat">
+          <div id="msg-box"></div>
+          <div id="controls" class="hidden">
+            <div style="display: flex; gap: 10px">
+              <input
+                type="text"
+                id="info-in"
+                placeholder="Ma'lumot yozing..."
+              />
+              <button
+                class="btn-blue"
+                style="width: 120px"
+                onclick="sendData()"
+              >
+                YUBORISH
+              </button>
+            </div>
+          </div>
+          <div
+            id="imp-guess-box"
+            class="hidden"
+            style="
+              background: rgba(239, 68, 68, 0.1);
+              border: 1px solid var(--danger);
+              padding: 10px;
+              border-radius: 10px;
+            "
+          >
+            <p style="color: var(--danger); margin: 0 0 5px 0">
+              Siz impostersiz! So'zni toping:
+            </p>
+            <div style="display: flex; gap: 10px">
+              <input type="text" id="guess-in" style="margin: 0" />
+              <button
+                class="btn-red"
+                style="width: 100px; margin: 0"
+                onclick="imposterTryGuess()"
+              >
+                TOPDIM
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="sidebar">
+          <h4 id="status-label">Kutilmoqda...</h4>
+          <div id="p-list"></div>
+          <div id="vote-area" class="hidden">
+            <p style="color: var(--danger)">IMPOSTERNI TANLANG:</p>
+            <div id="vote-btns"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="result-overlay" class="overlay hidden">
+      <h1 id="res-title">O'YIN TUGADI</h1>
+      <p id="res-desc"></p>
+      <button class="btn-blue" style="width: 200px" onclick="backToLobby()">
+        LOBBY'GA QAYTISH
+      </button>
+    </div>
+
+    <script>
+      // O'yin ma'lumotlari
+      let user = { name: "", role: "", isImposter: false };
+      let currentRoom = null;
+      let timer;
+
+      function showScreen(id) {
+        document
+          .querySelectorAll(".window, #game-screen, #result-overlay")
+          .forEach((el) => el.classList.add("hidden"));
+        document.getElementById(id).classList.remove("hidden");
+      }
+
+      function login() {
+        user.name = document.getElementById("user-name").value.trim();
+        if (user.name) {
+          document.getElementById("hi-txt").innerText = "Salom, " + user.name;
+          showScreen("win-lobby");
+        }
+      }
+
+      // --- ASOSIY MANTIQ ---
+
+      function createRoom() {
+        let max = parseInt(document.getElementById("srv-max").value);
+        let code = Math.floor(1000 + Math.random() * 9000).toString();
+        // Bu yerda o'yin xotirasi boshlanadi
+        alert("Server yaratildi! Kod: " + code + ". Do'stlaringizga yuboring.");
+        setupRoom(code, max);
+      }
+
+      function joinRoom() {
+        let code = document.getElementById("join-code").value;
+        if (code.length === 4) {
+          setupRoom(code, 5); // Masalan 5 kishilik
+        } else {
+          alert("Kod xato!");
+        }
+      }
+
+      function setupRoom(code, max) {
+        currentRoom = { code, max, players: [user.name], turn: 0, used: [] };
+        showScreen("game-screen");
+        document.getElementById("ui-code").innerText = code;
+
+        // O'yin boshlanganda (Hamma kirgan deb hisoblaymiz)
+        setTimeout(startGameMotive, 2000);
+      }
+
+      function startGameMotive() {
+        // Rollarni taqsimlash
+        user.isImposter = Math.random() < 0.2; // 20% imkoniyat
+        if (user.isImposter) {
+          document.getElementById("ui-role").innerHTML =
+            "<b style='color:var(--danger)'>IMPOSTER</b>";
+          document.getElementById("ui-info").innerText = "MAVZU: MEVALAR";
+          document.getElementById("imp-guess-box").classList.remove("hidden");
+        } else {
+          document.getElementById("ui-role").innerHTML =
+            "<b style='color:var(--success)'>ODDIY</b>";
+          document.getElementById("ui-info").innerText = "SO'Z: OLMA";
+        }
+        updateTurn();
+      }
+
+      function updateTurn() {
+        let list = document.getElementById("p-list");
+        list.innerHTML = `<div class="p-tag active">👤 ${user.name} (Siz)</div>`;
+        document.getElementById("status-label").innerText =
+          "Sizning navbatingiz";
+        document.getElementById("controls").classList.remove("hidden");
+        startTimer(30);
+      }
+
+      function sendData() {
+        let val = document.getElementById("info-in").value.trim();
+        if (!val || currentRoom.used.includes(val)) return alert("Xato!");
+
+        currentRoom.used.push(val);
+        addMsg(user.name, val);
+        document.getElementById("info-in").value = "";
+        document.getElementById("controls").classList.add("hidden");
+
+        // Keyingi raundga yoki ovoz berishga o'tish
+        setTimeout(showVoting, 2000);
+      }
+
+      function showVoting() {
+        document.getElementById("status-label").innerText =
+          "OVOZ BERISH VAQTI (45s)";
+        document.getElementById("vote-area").classList.remove("hidden");
+        startTimer(45);
+      }
+
+      function startTimer(s) {
+        clearInterval(timer);
+        let t = s;
+        timer = setInterval(() => {
+          t--;
+          document.getElementById("ui-timer").innerText =
+            "00:" + (t < 10 ? "0" + t : t);
+          if (t <= 0) {
+            clearInterval(timer);
+          }
+        }, 1000);
+      }
+
+      function addMsg(u, txt) {
+        let box = document.getElementById("msg-box");
+        box.innerHTML += `<div><b>${u}:</b> ${txt}</div>`;
+        box.scrollTop = box.scrollHeight;
+      }
+
+      function imposterTryGuess() {
+        let g = document.getElementById("guess-in").value.toLowerCase();
+        if (g === "olma") {
+          showResult("IMPOSTER YUTDI!", "Imposter so'zni topdi!");
+        } else {
+          alert("Noto'g'ri!");
+        }
+      }
+
+      function showResult(title, desc) {
+        document.getElementById("res-title").innerText = title;
+        document.getElementById("res-desc").innerText = desc;
+        showScreen("result-overlay");
+      }
+
+      function backToLobby() {
+        showScreen("win-lobby");
+      }
+    </script>
+  </body>
+</html>
